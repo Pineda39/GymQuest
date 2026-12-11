@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHeroProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 60 &&
+             data.level is int &&
+             data.level >= 1 &&
+             data.level <= 30 &&
+             data.xp is int &&
+             data.xp >= 0 &&
+             data.xp <= 100000 &&
+             data.gold is int &&
+             data.gold >= 0 &&
+             data.gold <= 1000000 &&
+             data.vit is int &&
+             data.vit >= 0 &&
+             data.vit <= 200 &&
+             data.str is int &&
+             data.str >= 0 &&
+             data.str <= 200 &&
+             data.defAttr is int &&
+             data.defAttr >= 0 &&
+             data.defAttr <= 200 &&
+             data.unspentPoints is int &&
+             data.unspentPoints >= 0 &&
+             data.unspentPoints <= 200 &&
+             data.maxCharges is int &&
+             data.maxCharges >= 1 &&
+             data.maxCharges <= 3 &&
+             data.actionCharges is int &&
+             data.actionCharges >= 0 &&
+             data.actionCharges <= data.maxCharges &&
+             data.actionsPerTurn is int &&
+             data.actionsPerTurn >= 1 &&
+             data.actionsPerTurn <= 3 &&
+             data.basicPotions is int &&
+             data.basicPotions >= 0 &&
+             data.basicPotions <= 99 &&
+             data.advancedPotions is int &&
+             data.advancedPotions >= 0 &&
+             data.advancedPotions <= 99 &&
+             data.equippedWeaponId is string &&
+             data.equippedWeaponId.size() <= 64 &&
+             data.equippedArmorId is string &&
+             data.equippedArmorId.size() <= 64 &&
+             data.ownedItemIds is list &&
+             data.ownedItemIds.size() <= 50 &&
+             (data.ownedItemIds.size() == 0 || data.ownedItemIds[0] is string) &&
+             data.defeatedEnemyIds is list &&
+             data.defeatedEnemyIds.size() <= 20 &&
+             (data.defeatedEnemyIds.size() == 0 || data.defeatedEnemyIds[0] is string) &&
+             data.totalWorkouts is int &&
+             data.totalWorkouts >= 0 &&
+             data.totalWorkouts <= 100000 &&
+             data.totalDistanceKm is number &&
+             data.totalDistanceKm >= 0 &&
+             data.totalDistanceKm <= 1000000;
+    }
+
+    function isValidWorkoutSession(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.activityType is string &&
+             data.activityType.size() >= 1 &&
+             data.activityType.size() <= 40 &&
+             data.durationMinutes is int &&
+             data.durationMinutes >= 1 &&
+             data.durationMinutes <= 600 &&
+             data.distanceKm is number &&
+             data.distanceKm >= 0 &&
+             data.distanceKm <= 500 &&
+             data.chargesEarned is int &&
+             data.chargesEarned >= 0 &&
+             data.chargesEarned <= 3 &&
+             data.goldEarned is int &&
+             data.goldEarned >= 0 &&
+             data.goldEarned <= 100 &&
+             data.notes is string &&
+             data.notes.size() <= 160;
+    }
+
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'level', 'xp', 'gold',
+                         'vit', 'str', 'defAttr', 'unspentPoints',
+                         'actionCharges', 'maxCharges', 'actionsPerTurn',
+                         'basicPotions', 'advancedPotions',
+                         'equippedWeaponId', 'equippedArmorId',
+                         'ownedItemIds', 'defeatedEnemyIds',
+                         'totalWorkouts', 'totalDistanceKm',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'level', 'xp', 'gold',
+                         'vit', 'str', 'defAttr', 'unspentPoints',
+                         'actionCharges', 'maxCharges', 'actionsPerTurn',
+                         'basicPotions', 'advancedPotions',
+                         'equippedWeaponId', 'equippedArmorId',
+                         'ownedItemIds', 'defeatedEnemyIds',
+                         'totalWorkouts', 'totalDistanceKm',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidHeroProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       isValidHeroProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       (
+                         // Action: Spend/Refund Combat Charge or Complete Combat
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'actionCharges', 'xp', 'level', 'gold', 'unspentPoints',
+                           'defeatedEnemyIds', 'basicPotions', 'advancedPotions', 'updatedAt'
+                         ]) ||
+                         // Action: Allocate Attribute Points
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'vit', 'str', 'defAttr', 'unspentPoints', 'updatedAt'
+                         ]) ||
+                         // Action: Shop Purchase, Upgrade, or Equip Gear
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'gold', 'maxCharges', 'actionsPerTurn',
+                           'basicPotions', 'advancedPotions',
+                           'equippedWeaponId', 'equippedArmorId', 'ownedItemIds', 'updatedAt'
+                         ]) ||
+                         // Action: Log Physical Training Reward
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'actionCharges', 'gold', 'totalWorkouts', 'totalDistanceKm', 'updatedAt'
+                         ]) ||
+                         // Action: Rename Hero Display Name
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /workouts/{workoutId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(workoutId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(workoutId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'activityType', 'durationMinutes', 'distanceKm',
+                           'chargesEarned', 'goldEarned', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'activityType', 'durationMinutes', 'distanceKm',
+                           'chargesEarned', 'goldEarned', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidWorkoutSession(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(workoutId) &&
+                         isValidWorkoutSession(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(workoutId);
+      }
+    }
+  }
+}

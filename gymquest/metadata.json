@@ -1,0 +1,6 @@
+{
+  "name": "GymQuest",
+  "description": "Medieval fantasy turn-based RPG in Solaria where real-world workouts and walking generate Action Charges and Gold.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

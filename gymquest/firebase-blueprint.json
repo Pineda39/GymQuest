@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "HeroProfile": {
+      "title": "HeroProfile",
+      "description": "Persistent RPG progression, attributes, charges, economy, and loadout for a GymQuest player.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Hero display name."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Hero level from 1 to 30."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Current experience points toward the next level."
+        },
+        "gold": {
+          "type": "integer",
+          "description": "Current gold balance."
+        },
+        "vit": {
+          "type": "integer",
+          "description": "Allocated Vitality attribute points."
+        },
+        "str": {
+          "type": "integer",
+          "description": "Allocated Strength attribute points."
+        },
+        "defAttr": {
+          "type": "integer",
+          "description": "Allocated Defense attribute points."
+        },
+        "unspentPoints": {
+          "type": "integer",
+          "description": "Unspent attribute points earned from leveling up."
+        },
+        "actionCharges": {
+          "type": "integer",
+          "description": "Available combat Action Charges (0..maxCharges)."
+        },
+        "maxCharges": {
+          "type": "integer",
+          "description": "Maximum Action Charge capacity (1..3)."
+        },
+        "actionsPerTurn": {
+          "type": "integer",
+          "description": "Player actions per combat turn (1..3)."
+        },
+        "basicPotions": {
+          "type": "integer",
+          "description": "Owned Basic Potions count."
+        },
+        "advancedPotions": {
+          "type": "integer",
+          "description": "Owned Advanced Potions count."
+        },
+        "equippedWeaponId": {
+          "type": "string",
+          "description": "Equipped weapon identifier or empty string."
+        },
+        "equippedArmorId": {
+          "type": "string",
+          "description": "Equipped armor identifier or empty string."
+        },
+        "ownedItemIds": {
+          "type": "array",
+          "description": "Bounded list of owned equipment item IDs."
+        },
+        "defeatedEnemyIds": {
+          "type": "array",
+          "description": "Bounded list of enemy IDs defeated for first-victory rewards."
+        },
+        "totalWorkouts": {
+          "type": "integer",
+          "description": "Total completed physical activity sessions."
+        },
+        "totalDistanceKm": {
+          "type": "number",
+          "description": "Total walking/running/cycling distance logged in km."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "level",
+        "xp",
+        "gold",
+        "vit",
+        "str",
+        "defAttr",
+        "unspentPoints",
+        "actionCharges",
+        "maxCharges",
+        "actionsPerTurn",
+        "basicPotions",
+        "advancedPotions",
+        "equippedWeaponId",
+        "equippedArmorId",
+        "ownedItemIds",
+        "defeatedEnemyIds",
+        "totalWorkouts",
+        "totalDistanceKm",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutSession": {
+      "title": "WorkoutSession",
+      "description": "Logged real-world physical training or walking session generating Action Charges and Gold.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the owner."
+        },
+        "activityType": {
+          "type": "string",
+          "description": "Activity enum identifier (e.g. WEIGHT_TRAINING, RUNNING, WALKING)."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Duration of the session in minutes."
+        },
+        "distanceKm": {
+          "type": "number",
+          "description": "Distance covered in kilometers (0 for stationary workouts)."
+        },
+        "chargesEarned": {
+          "type": "integer",
+          "description": "Action Charges awarded by this session."
+        },
+        "goldEarned": {
+          "type": "integer",
+          "description": "Gold awarded from walking/distance milestones."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional short workout note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workout was logged (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workout was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "activityType",
+        "durationMinutes",
+        "distanceKm",
+        "chargesEarned",
+        "goldEarned",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/HeroProfile"
+      },
+      "description": "Per-user HeroProfile document storing RPG stats, inventory, charges, and progression."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": {
+        "$ref": "#/entities/WorkoutSession"
+      },
+      "description": "Per-user physical workout and walking session log."
+    }
+  }
+}
